@@ -4,7 +4,8 @@ const cues={
  start:['Welcome','Windows Logon Sound','Windows Startup'],
  tap:['Navigation','Windows Navigation Start','Windows Menu Command'],
  open:['Open lecture','Windows Restore','Windows Navigation Start'],
- close:['Close','Windows Minimize'],
+ close:['Close menu','Windows Minimize'],
+ shutdown:['Close lecture','Windows Shutdown'],
  save:['Bookmark','Windows Ding','ding'],
  done:['Complete','Windows Notify','Windows Balloon','notify']
 }
@@ -16,11 +17,11 @@ const defaults={}
 let themeReady=Promise.resolve()
 async function loadTheme(key){
  try{
-  const data=new Uint8Array(await (await fetch('audio.bin?v=5')).arrayBuffer())
+  const data=new Uint8Array(await (await fetch('audio.bin?v=6')).arrayBuffer())
   const pack=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
   const view=new DataView(pack)
   let offset=0
-  await Promise.all(['start','tap','open','close','save','done'].map(async id=>{
+  await Promise.all(['start','tap','open','close','save','done','shutdown'].map(async id=>{
    const size=view.getUint32(offset,true)
    offset+=4
    const bytes=pack.slice(offset,offset+size)
@@ -68,6 +69,7 @@ function sound(name){
  try{
  const ac=audio()
  ac.resume()
+ if(name==='shutdown')welcomeSource?.stop()
  const clip=clips[selected(name)]||defaults[name]
  if(clip){
   const source=ac.createBufferSource(),vol=ac.createGain()
@@ -166,8 +168,8 @@ speaker.onclick=()=>{muted=!muted;try{localStorage.aaoifiMute=muted?'1':'0'}catc
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a')
- if(!b||b===speaker||b.closest('#sounds'))return
+ if(!b||b.hasAttribute('data-close')||b===speaker||b.closest('#sounds'))return
  if(b.closest('#gate'))return
  const d=b.dataset
- sound('done'in d?'done':'save'in d?'save':'close'in d?'close':'open'in d?'open':'tap')
+ sound('done'in d?'done':'save'in d?'save':'open'in d?'open':'tap')
 })

@@ -8,4 +8,4 @@ Choose **Remember this device** after unlocking to save a non-exportable decrypt
 
 ## Personal sounds
 
-The six default recordings unlock with the library. To override them, open Start → Windows 7 sounds and select local WAV files. The app recognizes Windows Logon Sound, Windows Navigation Start, Windows Restore, Windows Minimize, Windows Ding and Windows Notify. It also recognizes Windows Startup, Windows Menu Command, ding, Windows Balloon and notify as fallbacks. Use the original filenames with the .wav extension. Imported audio stays in browser storage and can be removed independently of library access.
+The seven default recordings unlock with the library. To override them, open Start → Windows 7 sounds and select local WAV files. The app recognizes Windows Logon Sound, Windows Navigation Start, Windows Restore, Windows Minimize, Windows Shutdown, Windows Ding and Windows Notify. It also recognizes Windows Startup, Windows Menu Command, ding, Windows Balloon and notify as fallbacks. Use the original filenames with the .wav extension. Imported audio stays in browser storage and can be removed independently of library access.

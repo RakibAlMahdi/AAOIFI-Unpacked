@@ -53,7 +53,11 @@ $('#info').onclick=()=>{
  modal.innerHTML=`<div class="line"><strong>Start · Course guide</strong>${close}</div><h2>AAOIFI Unpacked</h2><p>59 lessons, 60 recordings. Lesson 31 has two parts. Materials are matched by topic and standard, with shared PDFs for multipart lectures. Related readings are suggested references.</p><h3>Course resources</h3>${doc(156)}${doc(155)}<a class="pill" href="https://drive.google.com/drive/folders/${folder}" target="_blank" rel="noopener">Browse original Drive folder</a><h3>Windows 7 sounds</h3><div id="sounds"></div><h3>Device access</h3><p>Only remember a private device. Locking removes saved access in this browser and keeps your progress.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="pill" data-remember>Remember this device</button><button class="pill" id="lock">Lock library</button></div><h3>Watching on iPhone</h3><p>Save your private link first. In Safari, tap Share, then Add to Home Screen. If prompted, paste the private link to unlock. If the player asks for access, use Open in Drive and sign in with the Google account that has access.</p><p>Bookmarks and completion stay on this device. Tap Completed to undo. Videos and PDFs require internet access.</p>`
  soundPanel();modal.showModal();modal.scrollTop=0
 }
-modal.onclose=()=>modal.replaceChildren()
+modal.onclose=()=>{
+ const lecture=modal.querySelector('iframe')
+ modal.replaceChildren()
+ sound(lecture?'shutdown':'close')
+}
 input.oninput=list
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return
