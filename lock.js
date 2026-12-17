@@ -20,7 +20,7 @@ function deviceStore(action,id,value){
  })
 }
 
-async function unlock(value){
+async function unlock(value,manual=false){
  const button=gate.querySelector('button')
  button.disabled=true
  try {
@@ -38,6 +38,8 @@ async function unlock(value){
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
   ;({lessons,docs,folder}=JSON.parse(new TextDecoder().decode(plain)))
   activeKey=key
+  themeReady=loadTheme(key)
+  if(manual)welcome()
   phrase.value=''
   history.replaceState(null,'',location.pathname)
   gate.remove()
@@ -73,5 +75,5 @@ async function lockLibrary(button){
  location.reload()
 }
 document.querySelector('#later').onclick=()=>promptBar.hidden=true
-gate.onsubmit=e=>{e.preventDefault();sound('start');unlock(phrase.value)}
+gate.onsubmit=e=>{e.preventDefault();primeAudio();unlock(phrase.value,true)}
 unlock(location.hash.slice(1))

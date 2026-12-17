@@ -12,12 +12,38 @@ const wanted=new Set(Object.values(cues).flatMap(([, ...names])=>names.map(n=>n.
 const audio=()=>context??=new (window.AudioContext||window.webkitAudioContext)()
 let clips={},files={}
 const selected=name=>cues[name].slice(1).map(n=>n.toLowerCase()+'.wav').find(n=>clips[n])
+const defaults={}
+let themeReady=Promise.resolve()
+async function loadTheme(key){
+ try{
+  const data=new Uint8Array(await (await fetch('audio.bin')).arrayBuffer())
+  const pack=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
+  const view=new DataView(pack)
+  let offset=0
+  await Promise.all(['start','tap','open','close','save','done'].map(async id=>{
+   const size=view.getUint32(offset,true)
+   offset+=4
+   const bytes=pack.slice(offset,offset+size)
+   offset+=size
+   defaults[id]=await audio().decodeAudioData(bytes)
+  }))
+ }catch{ /* Navigation still works with built-in cues when audio is unavailable. */ }
+}
+function primeAudio(){
+ if(!muted)try{audio().resume().catch(()=>{})}catch{}
+}
+function welcome(){
+ if(!first)return
+ first=false
+ primeAudio()
+ Promise.all([themeReady,soundsReady]).then(()=>sound('start'))
+}
 function sound(name){
  if(muted)return
  try{
  const ac=audio()
  ac.resume()
- const clip=clips[selected(name)]
+ const clip=clips[selected(name)]||defaults[name]
  if(clip){
   const source=ac.createBufferSource(),vol=ac.createGain()
   source.buffer=clip;vol.gain.value=name==='tap'?.38:.72
@@ -61,17 +87,17 @@ async function loadClips(){
 }
 function soundPanel(){
  const panel=document.querySelector('#sounds')
- panel.innerHTML=`<p>Choose WAV files from your Windows 7 Media folder. They stay in this browser. Tap a sound to preview it.</p>
+ panel.innerHTML=`<p>Tap a sound to preview it. You can override the Windows 7 sounds with matching WAV files on this device.</p>
  <input type="file" multiple accept=".wav,audio/wav" aria-label="Import Windows 7 WAV files">
  <div role="status"></div><div class="previews"></div>
  <button class="pill" id="resetSounds">Remove imported sounds</button>`
  const status=panel.querySelector('[role=status]')
  function update(){
-  panel.querySelector('.previews').innerHTML=Object.entries(cues).map(([id,[title,primary]])=>`<button class="pill" data-cue="${id}">${title}<span class="meta">${selected(id)||'Built-in · accepts '+primary+'.wav'}</span></button>`).join('')
+  panel.querySelector('.previews').innerHTML=Object.entries(cues).map(([id,[title,primary]])=>`<button class="pill" data-cue="${id}">${title}<span class="meta">${selected(id)||(defaults[id]?primary+'.wav':'Built-in')}</span></button>`).join('')
   panel.querySelector('#resetSounds').hidden=!Object.keys(files).length
  }
  update()
- soundsReady.then(update)
+ Promise.all([themeReady,soundsReady]).then(update)
  panel.onclick=e=>{
   const b=e.target.closest('[data-cue]')
   if(!b)return
@@ -103,7 +129,7 @@ function soundPanel(){
   finally{input.disabled=false;input.value=''}
  }
  panel.querySelector('#resetSounds').onclick=async()=>{
-  try{await deviceStore('clear','sounds');files={};clips={};update();status.textContent='Built-in sounds restored.'}
+  try{await deviceStore('clear','sounds');files={};clips={};update();status.textContent='Default sounds restored.'}
   catch{status.textContent='Could not remove saved sounds.'}
  }
 }
@@ -111,13 +137,14 @@ const soundsReady=new Promise(resolve=>window.addEventListener('DOMContentLoaded
 const speaker=document.querySelector('#speaker')
 function volume(){speaker.title=muted?'Enable sounds':'Mute sounds';speaker.setAttribute('aria-label',speaker.title);speaker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(muted?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 5Q26 12 19 19')+'"/></svg>'}
 volume()
-speaker.onclick=()=>{muted=!muted;try{localStorage.aaoifiMute=muted?'1':'0'}catch{}volume();sound('start')}
+speaker.onclick=()=>{muted=!muted;try{localStorage.aaoifiMute=muted?'1':'0'}catch{}volume();first=false;sound('start')}
 let first=true
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a')
  if(!b||b===speaker||b.closest('#sounds'))return
- if(b.closest('#gate')){first=false;return}
+ if(b.closest('#gate'))return
  const d=b.dataset
- sound('done'in d?'done':'save'in d?'save':'close'in d?'close':'open'in d?'open':first?'start':'tap')
+ if(first){welcome();return}
+ sound('done'in d?'done':'save'in d?'save':'close'in d?'close':'open'in d?'open':'tap')
  first=false
 })
