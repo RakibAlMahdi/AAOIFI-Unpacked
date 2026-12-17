@@ -39,13 +39,20 @@ dialog.expanded{
  background:#000;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden
 }
 dialog.expanded>:not(.player){display:none}
-.expanded .player{display:block;position:relative;width:100%;height:100%;margin:0;background:black}
+.expanded .player{display:flex;gap:0;flex-direction:column;position:relative;width:100%;height:100%;margin:0;background:black}
 .expanded .videoFrame,.expanded iframe{width:100%!important;height:100%!important;min-height:0;aspect-ratio:auto;border-radius:0;transform:none!important}
 .playerTools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 dialog .playerTools .standalone{min-height:44px;padding:0 12px}
-.qualityHelp{font-size:14px;color:#295775;margin:4px 0 10px}
-.qualityHelp summary{cursor:pointer;padding:9px 0}
-.qualityHelp p{margin:0 0 8px;line-height:1.55}
+.qualityHelp{font-size:14px;color:#295775;margin:10px 0;line-height:1.45}
+.videoBar{display:none}
+.expanded .videoFrame{flex:1 1 0;min-height:0}
+.expanded .videoBar{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;
+ padding:2px max(8px,env(safe-area-inset-right)) max(2px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ background:#06151c;color:#d9e6eb;font-size:14px
+}
+#windowMode{min-height:44px;padding:0 12px;flex:none}
+@media(max-width:480px){.videoBar span{font-size:12px}}
 @media(min-width:680px){
  dialog:has(.player):not(.expanded){width:min(98%,1100px);padding:12px;overscroll-behavior:contain;max-height:96svh}
  .player iframe{min-height:0}

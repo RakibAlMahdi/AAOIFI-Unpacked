@@ -41,7 +41,7 @@ const close='<button aria-label="Close" data-close>'+icon('close')+'</button>'
 function openLesson(i){
  const l=lessons[i]
  state.last=i;render();persist()
- modal.innerHTML=`<div class="line"><strong>Lesson ${l.num} ${l.ss?' · '+standard(l):''}</strong>${close}</div><h2>${l.title}</h2><div class="player"><div class="videoFrame"><iframe title="Drive video" src="${drive(l.id)}/preview?hl=en" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen webkitallowfullscreen></iframe></div><div class="playerTools"><button class="pill active" id="expand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg><span>Full screen</span></button><a href="${drive(l.id)}/preview?hl=en" target="_blank" rel="noopener" class="standalone">Standalone player</a></div></div><details class="qualityHelp"><summary>Quality menu closes too quickly?</summary><p>Tap Full screen, choose Settings → Quality, then exit full screen. The same player stays open. Google controls the available resolutions.</p></details><div class="line"><a href="${drive(l.id)}/view?hl=en" target="_blank" rel="noopener">Open in Drive</a><button class="pill" data-done="${i}"></button></div><h3>Lecture PDFs</h3>${notes[l.num]?'<p>'+notes[l.num]+'</p>':''}${l.ids.map(k=>doc(k,l)).join('')}${i<59?'<button class="pill active" data-open="'+(i+1)+'">Next lecture · '+lessons[i+1].title+'</button>':''}`
+ modal.innerHTML=`<div class="line"><strong>Lesson ${l.num} ${l.ss?' · '+standard(l):''}</strong>${close}</div><h2>${l.title}</h2><div class="player"><div class="videoFrame"><iframe title="Drive video" src="${drive(l.id)}/preview?hl=en" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen webkitallowfullscreen></iframe></div><div class="playerTools"><button class="pill active" id="expand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg><span>Full screen</span></button><a href="${drive(l.id)}/preview?hl=en" target="_blank" rel="noopener" class="standalone">Standalone player</a></div><div class="videoBar"><span>Pause first to change quality or speed.</span><button class="pill" id="windowMode" aria-label="Return to window"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3V9H3M21 9H15V3M15 21V15H21M3 15H9V21"/></svg>Window</button></div></div><p class="qualityHelp">Pause the video first to keep the controls open. Choose Settings → Quality or Playback speed, then resume.</p><div class="line"><a href="${drive(l.id)}/view?hl=en" target="_blank" rel="noopener">Open in Drive</a><button class="pill" data-done="${i}"></button></div><h3>Lecture PDFs</h3>${notes[l.num]?'<p>'+notes[l.num]+'</p>':''}${l.ids.map(k=>doc(k,l)).join('')}${i<59?'<button class="pill active" data-open="'+(i+1)+'">Next lecture · '+lessons[i+1].title+'</button>':''}`
  setupPlayer()
  updateDone(i);modal.showModal();modal.scrollTop=0
 }
@@ -54,12 +54,14 @@ function setExpanded(on){
  button.setAttribute('aria-pressed',String(on))
  button.querySelector('span').textContent=on?'Exit full screen':'Full screen'
  if(on)modal.scrollTop=0
- else button.focus({preventScroll:true})
+ else if(modal.open)button.focus({preventScroll:true})
 }
-function exitPlayer(){
+async function exitPlayer(){
  if(fullscreenElement()===modal.querySelector('.player')){
   const exit=document.exitFullscreen||document.webkitExitFullscreen
-  if(exit){exit.call(document);return}
+  if(exit){
+   try{await exit.call(document)}catch{ /* Restore the inline layout below. */ }
+  }
  }
  setExpanded(false)
 }
@@ -96,7 +98,8 @@ function setupPlayer(){
  }
  frameObserver=new ResizeObserver(fit)
  frameObserver.observe(frame)
- player.querySelector('button').onclick=async()=>{
+ player.querySelector('#windowMode').onclick=exitPlayer
+ player.querySelector('#expand').onclick=async()=>{
   if(modal.classList.contains('expanded'))return exitPlayer()
   setExpanded(true)
   const request=player.requestFullscreen||player.webkitRequestFullscreen
