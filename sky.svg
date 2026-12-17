@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 300">
+<defs>
+<radialGradient id="glow"><stop stop-color="#fffab3" stop-opacity=".83"/><stop offset="1" stop-color="#8bfeb3" stop-opacity="0"/></radialGradient>
+<linearGradient id="dome" x2="1" y2=".2"><stop stop-color="#ffe7a1"/><stop offset=".18" stop-color="#79b7a1"/><stop offset=".52" stop-color="#14726d"/><stop offset="1" stop-color="#06384b"/></linearGradient>
+<linearGradient id="wall"><stop stop-color="#378586"/><stop offset=".45" stop-color="#0b4a5b"/><stop offset="1" stop-color="#062636"/></linearGradient>
+<pattern id="arches" width="17" height="38" patternUnits="userSpaceOnUse"><path d="M2 38V14Q2 6 8 2Q15 6 15 14V38" fill="#002937" stroke="#96baa9"/><path d="M6 38V14L8 9L11 14V38" fill="#ffdc83"/></pattern>
+<g id="tower"><path fill="url(#wall)" d="M-8 230L-5 49H5L8 230"/><path fill="#134351" stroke="#efcf7f" d="M-6 51L0 14L6 51Z M-9 74H9V79H-9Z M-11 109H11V115H-11Z"/><path stroke="#ffda81" d="M0 14V3M-2 56V70M2 56V70M-3 92V104M2 92V104"/><circle cy="9" r="2" fill="#fcd579"/></g>
+<g id="mosque"><path d="M0 5V40" stroke="#fcdb83" stroke-width="2"/><circle cy="24" r="4" fill="#f7d589"/><path d="M0 14a8 8 0 1 1 6-13a7 7 0 1 0 2 9" fill="#ffe7a1"/>
+<path fill="url(#dome)" stroke="#f7d893" d="M-62 113C-65 56 -18 54 0 31C18 54 65 56 62 113Z"/>
+<path d="M-43 113Q-46 67 0 31Q46 67 43 113M-19 113Q-21 61 0 31Q21 61 19 113" fill="none" stroke="#ffedaf" opacity=".42"/>
+<path fill="url(#wall)" d="M-63 112H63V218H-63Z"/><path fill="url(#arches)" d="M-60 115H60V151H-60ZM-60 154H60V190H-60Z"/><path stroke="#e2bf70" stroke-width="4" d="M-66 111H66M-65 152H65"/></g>
+<path id="star" d="M0 -5L1 -1L5 0L1 1L0 5L-1 1L-5 0L-1 -1Z" fill="#fffcd1"/>
+</defs>
+<ellipse cx="382" cy="196" rx="245" ry="220" fill="url(#glow)"/>
+<g fill="none" stroke="#b7ebd0" opacity=".27"><circle cx="398" cy="191" r="164"/><circle cx="398" cy="191" r="170"/><path d="M0 248Q290 278 620 4M0 260Q300 278 620 22"/></g>
+<path fill="#fff5c2" d="M340 45a31 31 0 1 0 30 47a29 29 0 0 1-30-47"/>
+<use href="#star" x="369" y="60"/><use href="#star" x="234" y="86"/><use href="#star" x="521" y="42"/><use href="#star" x="167" y="152"/><use href="#star" x="394" y="24"/><use href="#star" x="298" y="131"/>
+<path d="M0 300Q200 233 260 196T428 195T620 147V300" fill="#177c79" opacity=".58"/>
+<use href="#tower" transform="translate(222 100) scale(.8)"/><use href="#tower" x="305" y="51"/><use href="#tower" x="538" y="27"/><use href="#tower" transform="translate(597 110) scale(.8)"/>
+<use href="#mosque" transform="translate(418 71) scale(1.18)"/>
+<use href="#mosque" transform="translate(318 165) scale(.72)"/><use href="#mosque" transform="translate(519 157) scale(.79)"/>
+<use href="#mosque" transform="translate(250 211) scale(.42)"/><use href="#mosque" transform="translate(591 202) scale(.48)"/>
+<path fill="#042b39" d="M0 300Q323 257 620 269V300"/>
+</svg>
