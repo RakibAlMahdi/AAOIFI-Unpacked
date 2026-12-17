@@ -41,7 +41,7 @@ const close='<button aria-label="Close" data-close>'+icon('close')+'</button>'
 function openLesson(i){
  const l=lessons[i]
  state.last=i;render();persist()
- modal.innerHTML=`<div class="line"><strong>Lesson ${l.num} ${l.ss?' · '+standard(l):''}</strong>${close}</div><h2>${l.title}</h2><div class="player"><iframe title="Drive video" src="${drive(l.id)}/preview?hl=en" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen webkitallowfullscreen></iframe><div class="playerTools"><button class="pill active" id="expand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg><span>Full screen</span></button><a href="${drive(l.id)}/preview?hl=en" target="_blank" rel="noopener" class="standalone">Standalone player</a></div></div><details class="qualityHelp"><summary>Quality menu closes too quickly?</summary><p>Pause the video, then choose Standalone player. Tap the video, open Settings and choose Quality. If the menu still closes, try Open in Drive. Google controls the available resolutions. A new player may start at the beginning.</p></details><div class="line"><a href="${drive(l.id)}/view?hl=en" target="_blank" rel="noopener">Open in Drive</a><button class="pill" data-done="${i}"></button></div><h3>Lecture PDFs</h3>${notes[l.num]?'<p>'+notes[l.num]+'</p>':''}${l.ids.map(k=>doc(k,l)).join('')}${i<59?'<button class="pill active" data-open="'+(i+1)+'">Next lecture · '+lessons[i+1].title+'</button>':''}`
+ modal.innerHTML=`<div class="line"><strong>Lesson ${l.num} ${l.ss?' · '+standard(l):''}</strong>${close}</div><h2>${l.title}</h2><div class="player"><div class="videoFrame"><iframe title="Drive video" src="${drive(l.id)}/preview?hl=en" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen webkitallowfullscreen></iframe></div><div class="playerTools"><button class="pill active" id="expand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg><span>Full screen</span></button><a href="${drive(l.id)}/preview?hl=en" target="_blank" rel="noopener" class="standalone">Standalone player</a></div></div><details class="qualityHelp"><summary>Quality menu closes too quickly?</summary><p>Tap Full screen, choose Settings → Quality, then exit full screen. The same player stays open. Google controls the available resolutions.</p></details><div class="line"><a href="${drive(l.id)}/view?hl=en" target="_blank" rel="noopener">Open in Drive</a><button class="pill" data-done="${i}"></button></div><h3>Lecture PDFs</h3>${notes[l.num]?'<p>'+notes[l.num]+'</p>':''}${l.ids.map(k=>doc(k,l)).join('')}${i<59?'<button class="pill active" data-open="'+(i+1)+'">Next lecture · '+lessons[i+1].title+'</button>':''}`
  setupPlayer()
  updateDone(i);modal.showModal();modal.scrollTop=0
 }
@@ -63,8 +63,39 @@ function exitPlayer(){
  }
  setExpanded(false)
 }
+// Give Drive the same control space as a landscape tablet. Only the
+// outer frame scales. Scrolling and showing PDFs must not resize Drive.
+let frameObserver
 function setupPlayer(){
+ frameObserver?.disconnect()
  const player=modal.querySelector('.player')
+ const frame=player.querySelector('.videoFrame')
+ const video=frame.querySelector('iframe')
+ let lastWidth=0
+ function fit(){
+  const width=frame.clientWidth
+  if(!width||modal.classList.contains('expanded'))return
+  if(width===lastWidth)return
+  lastWidth=width
+  if(width<600){
+   frame.style.removeProperty('height')
+   video.removeAttribute('style')
+   return
+  }
+  const longSide=Math.max(innerWidth,innerHeight)
+  const shortSide=Math.min(innerWidth,innerHeight)
+  const baseWidth=Math.max(width,Math.min(Math.max(1024,longSide),Math.floor(width*1.5)))
+  const h=Math.max(720,Math.min(shortSide,Math.round(baseWidth*.75)))
+  // Leave room for the lecture heading and buttons in landscape.
+  const w=Math.max(baseWidth,Math.ceil(width*h/Math.max(480,innerHeight*.68)))
+  const scale=width/w
+  frame.style.height=Math.round(h*scale)+'px'
+  video.style.width=w+'px'
+  video.style.height=h+'px'
+  video.style.transform='scale('+scale+')'
+ }
+ frameObserver=new ResizeObserver(fit)
+ frameObserver.observe(frame)
  player.querySelector('button').onclick=async()=>{
   if(modal.classList.contains('expanded'))return exitPlayer()
   setExpanded(true)
@@ -96,6 +127,7 @@ $('#info').onclick=()=>{
  soundPanel();modal.showModal();modal.scrollTop=0
 }
 modal.onclose=()=>{
+ frameObserver?.disconnect()
  modal.classList.remove("expanded")
  const lecture=modal.querySelector('iframe')
  modal.replaceChildren()
