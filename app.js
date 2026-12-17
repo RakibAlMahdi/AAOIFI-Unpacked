@@ -41,9 +41,51 @@ const close='<button aria-label="Close" data-close>'+icon('close')+'</button>'
 function openLesson(i){
  const l=lessons[i]
  state.last=i;render();persist()
- modal.innerHTML=`<div class="line"><strong>Lesson ${l.num} ${l.ss?' · '+standard(l):''}</strong>${close}</div><h2>${l.title}</h2><iframe title="Drive video" src="${drive(l.id)}/preview" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen></iframe><div class="line"><a href="${drive(l.id)}/view" target="_blank" rel="noopener">Open in Drive</a><button class="pill" data-done="${i}"></button></div><h3>Lecture PDFs</h3>${notes[l.num]?'<p>'+notes[l.num]+'</p>':''}${l.ids.map(k=>doc(k,l)).join('')}${i<59?'<button class="pill active" data-open="'+(i+1)+'">Next lecture · '+lessons[i+1].title+'</button>':''}`
+ modal.innerHTML=`<div class="line"><strong>Lesson ${l.num} ${l.ss?' · '+standard(l):''}</strong>${close}</div><h2>${l.title}</h2><div class="player"><iframe title="Drive video" src="${drive(l.id)}/preview" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen webkitallowfullscreen></iframe><button class="pill active" id="expand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg><span>Full screen</span></button></div><div class="line"><a href="${drive(l.id)}/view" target="_blank" rel="noopener">Open in Drive</a><button class="pill" data-done="${i}"></button></div><h3>Lecture PDFs</h3>${notes[l.num]?'<p>'+notes[l.num]+'</p>':''}${l.ids.map(k=>doc(k,l)).join('')}${i<59?'<button class="pill active" data-open="'+(i+1)+'">Next lecture · '+lessons[i+1].title+'</button>':''}`
+ setupPlayer()
  updateDone(i);modal.showModal();modal.scrollTop=0
 }
+// Keep the same Drive iframe mounted so resizing never restarts playback.
+const fullscreenElement=()=>document.fullscreenElement||document.webkitFullscreenElement
+function setExpanded(on){
+ modal.classList.toggle('expanded',on)
+ const button=modal.querySelector('#expand')
+ if(!button)return
+ button.setAttribute('aria-pressed',String(on))
+ button.querySelector('span').textContent=on?'Exit full screen':'Full screen'
+ if(on)modal.scrollTop=0
+ else button.focus({preventScroll:true})
+}
+function exitPlayer(){
+ if(fullscreenElement()===modal.querySelector('.player')){
+  const exit=document.exitFullscreen||document.webkitExitFullscreen
+  if(exit){exit.call(document);return}
+ }
+ setExpanded(false)
+}
+function setupPlayer(){
+ const player=modal.querySelector('.player')
+ player.querySelector('button').onclick=async()=>{
+  if(modal.classList.contains('expanded'))return exitPlayer()
+  setExpanded(true)
+  const request=player.requestFullscreen||player.webkitRequestFullscreen
+  // In iPad Home Screen mode the viewport layout also works without the API.
+  if(request && !navigator.standalone){
+   try{await request.call(player)}catch{ /* Keep the viewport layout. */ }
+  }
+ }
+}
+function syncPlayer(){
+ if(!fullscreenElement()&&modal.classList.contains('expanded'))setExpanded(false)
+}
+document.addEventListener('fullscreenchange',syncPlayer)
+document.addEventListener('webkitfullscreenchange',syncPlayer)
+modal.addEventListener('cancel',event=>{
+ if(modal.classList.contains('expanded')){
+  event.preventDefault()
+  exitPlayer()
+ }
+})
 function updateDone(i){
  const b=$('[data-done]'),done=state.done.includes(i)
  b.innerHTML=done?icon('check')+'Completed':'Mark complete';b.classList.toggle('active',done);b.setAttribute('aria-pressed',done)
@@ -54,6 +96,7 @@ $('#info').onclick=()=>{
  soundPanel();modal.showModal();modal.scrollTop=0
 }
 modal.onclose=()=>{
+ modal.classList.remove("expanded")
  const lecture=modal.querySelector('iframe')
  modal.replaceChildren()
  sound(lecture?'shutdown':'close')
