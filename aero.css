@@ -19,3 +19,6 @@ dialog{background:#f7fbff;border:6px solid #aad5e4}dialog [data-close]{backgroun
 @media(max-width:680px){
 body{padding-top:env(safe-area-inset-top)}.window{width:100%;padding:0 4px 4px;border-radius:0}header{height:51px}.caption,time{display:none}.hero{padding:21px 15px;background-size:auto 69%,cover;background-position:right -32px bottom,center}.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#033446d9 0%,#0334466b 48%,transparent 78%)}h1{max-width:77%;font-size:27px;margin:10px 0 16px}.hero .line{gap:13px}.progress{flex-direction:column-reverse;align-items:start;gap:4px}.track{flex:none;width:139px}.tools{padding:12px;gap:10px}#filters{padding:7px 10px;gap:6px}.pill{font-size:13px;min-height:42px}.item{padding:5px 1px}.item .tile{width:34px;font-size:14px}.book{padding:0 9px}.item .open{padding-left:9px}footer{padding-inline:8px;gap:9px}nav{position:static;padding:0;border:none;background:none;flex:1}nav button{min-width:0;flex:1;padding:5px;gap:2px;font-size:12px}.welcome{background-position:right -78px bottom,center}.welcome h1{font-size:26px}dialog{padding:10px}
 }
+#remember{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#fff6d8;color:#344451;padding:12px;font-size:14px;border-bottom:1px solid #ab9847}
+#remember span{flex:1 1 260px}
+#remember button{min-height:44px}
