@@ -20,7 +20,7 @@ function deviceStore(action,id,value){
  })
 }
 
-async function unlock(value,manual=false){
+async function unlock(value){
  const button=gate.querySelector('button')
  button.disabled=true
  try {
@@ -39,7 +39,7 @@ async function unlock(value,manual=false){
   ;({lessons,docs,folder}=JSON.parse(new TextDecoder().decode(plain)))
   activeKey=key
   themeReady=loadTheme(key)
-  if(manual)welcome()
+  themeReady.then(startWelcome)
   phrase.value=''
   history.replaceState(null,'',location.pathname)
   gate.remove()
@@ -75,5 +75,5 @@ async function lockLibrary(button){
  location.reload()
 }
 document.querySelector('#later').onclick=()=>promptBar.hidden=true
-gate.onsubmit=e=>{e.preventDefault();primeAudio();unlock(phrase.value,true)}
+gate.onsubmit=e=>{e.preventDefault();primeAudio();unlock(phrase.value)}
 unlock(location.hash.slice(1))

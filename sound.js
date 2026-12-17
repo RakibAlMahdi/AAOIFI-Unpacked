@@ -16,7 +16,7 @@ const defaults={}
 let themeReady=Promise.resolve()
 async function loadTheme(key){
  try{
-  const data=new Uint8Array(await (await fetch('audio.bin')).arrayBuffer())
+  const data=new Uint8Array(await (await fetch('audio.bin?v=5')).arrayBuffer())
   const pack=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
   const view=new DataView(pack)
   let offset=0
@@ -32,11 +32,36 @@ async function loadTheme(key){
 function primeAudio(){
  if(!muted)try{audio().resume().catch(()=>{})}catch{}
 }
+let welcomeSource,opening=true
 function welcome(){
- if(!first)return
- first=false
- primeAudio()
- Promise.all([themeReady,soundsReady]).then(()=>sound('start'))
+ if(!opening||muted||!defaults.start||document.hidden)return
+ const ac=audio()
+ if(ac.state!=='running'){
+  primeAudio()
+  return
+ }
+ opening=false
+ welcomeSource=ac.createBufferSource()
+ welcomeSource.buffer=defaults.start
+ const gain=ac.createGain()
+ gain.gain.value=.72
+ welcomeSource.connect(gain).connect(ac.destination)
+ welcomeSource.start()
+}
+function startWelcome(){
+ if(muted){opening=false;return}
+ const ac=audio()
+ ac.addEventListener('statechange',()=>{if(ac.state==='running')welcome()})
+ document.addEventListener('visibilitychange',welcome)
+ welcome()
+}
+// Resume synchronously during an iOS gesture, even if the audio is still loading.
+for(const event of ['click','touchend','keydown']){
+ document.addEventListener(event,e=>{
+  if(!opening||e.target.closest?.('#speaker'))return
+  primeAudio()
+  welcome()
+ },true)
 }
 function sound(name){
  if(muted)return
@@ -93,7 +118,7 @@ function soundPanel(){
  <button class="pill" id="resetSounds">Remove imported sounds</button>`
  const status=panel.querySelector('[role=status]')
  function update(){
-  panel.querySelector('.previews').innerHTML=Object.entries(cues).map(([id,[title,primary]])=>`<button class="pill" data-cue="${id}">${title}<span class="meta">${selected(id)||(defaults[id]?primary+'.wav':'Built-in')}</span></button>`).join('')
+  panel.querySelector('.previews').innerHTML=Object.entries(cues).map(([id,[title,primary]])=>`<button class="pill" data-cue="${id}">${title}<span class="meta">${selected(id)||(defaults[id]?(id==='start'?'startup.mp3':primary+'.wav'):'Built-in')}</span></button>`).join('')
   panel.querySelector('#resetSounds').hidden=!Object.keys(files).length
  }
  update()
@@ -137,14 +162,12 @@ const soundsReady=new Promise(resolve=>window.addEventListener('DOMContentLoaded
 const speaker=document.querySelector('#speaker')
 function volume(){speaker.title=muted?'Enable sounds':'Mute sounds';speaker.setAttribute('aria-label',speaker.title);speaker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(muted?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 5Q26 12 19 19')+'"/></svg>'}
 volume()
-speaker.onclick=()=>{muted=!muted;try{localStorage.aaoifiMute=muted?'1':'0'}catch{}volume();first=false;sound('start')}
-let first=true
+speaker.onclick=()=>{muted=!muted;try{localStorage.aaoifiMute=muted?'1':'0'}catch{}volume();if(muted){opening=false;welcomeSource?.stop()}else sound('tap')}
+
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a')
  if(!b||b===speaker||b.closest('#sounds'))return
  if(b.closest('#gate'))return
  const d=b.dataset
- if(first){welcome();return}
  sound('done'in d?'done':'save'in d?'save':'close'in d?'close':'open'in d?'open':'tap')
- first=false
 })
