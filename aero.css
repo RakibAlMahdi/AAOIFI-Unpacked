@@ -46,3 +46,4 @@ dialog.expanded>:not(.player){display:none}
 }
 .expanded #expand path{d:path("M9 3V9H3M21 9H15V3M15 21V15H21M3 15H9V21")}
 #playWelcome{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:5;white-space:nowrap;box-shadow:0 3px 12px #012c4855;min-height:44px;padding:0 20px}
+@media(max-width:680px){.item .play{display:flex;flex:none;width:40px;min-height:40px;margin:0 6px 0 0}.item .open{padding-right:0}.item .book{padding:0 7px}}
