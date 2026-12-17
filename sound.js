@@ -26,6 +26,10 @@ async function loadTheme(key){
    offset+=4
    const bytes=pack.slice(offset,offset+size)
    offset+=size
+   if(id==='start'){
+    startup.src=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}))
+    startWelcome()
+   }
    defaults[id]=await audio().decodeAudioData(bytes)
   }))
  }catch{ /* Navigation still works with built-in cues when audio is unavailable. */ }
@@ -33,35 +37,60 @@ async function loadTheme(key){
 function primeAudio(){
  if(!muted)try{audio().resume().catch(()=>{})}catch{}
 }
-let welcomeSource,opening=true
-function welcome(){
- if(!opening||muted||!defaults.start||document.hidden)return
- const ac=audio()
- if(ac.state!=='running'){
-  primeAudio()
-  return
- }
+// Use the media player's play promise to detect iOS autoplay restrictions.
+const startup=new Audio()
+const playWelcome=document.querySelector('#playWelcome')
+let opening=false, attempt=0, backgrounded=false
+function stopWelcome(){
+ attempt++
  opening=false
- welcomeSource=ac.createBufferSource()
- welcomeSource.buffer=defaults.start
- const gain=ac.createGain()
- gain.gain.value=.72
- welcomeSource.connect(gain).connect(ac.destination)
- welcomeSource.start()
+ playWelcome.hidden=true
+ startup.pause()
+}
+function tryWelcome(){
+ if(!opening||muted||document.hidden||!startup.src)return
+ const id=++attempt
+ const showButton=()=>{if(id===attempt&&opening)playWelcome.hidden=false}
+ // Some WebKit versions leave play() pending until a user gesture.
+ const timer=setTimeout(showButton,1200)
+ startup.play().then(()=>{
+  if(id!==attempt)return
+  opening=false
+  playWelcome.hidden=true
+ }).catch(showButton).finally(()=>clearTimeout(timer))
 }
 function startWelcome(){
- if(muted){opening=false;return}
- const ac=audio()
- ac.addEventListener('statechange',()=>{if(ac.state==='running')welcome()})
- document.addEventListener('visibilitychange',welcome)
- welcome()
+ if(muted||!startup.src||document.querySelector('dialog iframe'))return
+ stopWelcome()
+ opening=true
+ startup.currentTime=0
+ tryWelcome()
 }
-// Resume synchronously during an iOS gesture, even if the audio is still loading.
-for(const event of ['click','touchend','keydown']){
+function background(){
+ if(document.querySelector('#desktop').hidden)return
+ backgrounded=true
+ stopWelcome()
+}
+function foreground(){
+ if(document.hidden||!backgrounded)return
+ backgrounded=false
+ startWelcome()
+}
+function installed(){
+ return navigator.standalone||matchMedia('(display-mode: standalone)').matches
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  if(installed())background()
+ }else if(backgrounded)foreground()
+ else if(opening)tryWelcome()
+})
+window.addEventListener('pagehide',background)
+window.addEventListener('pageshow',foreground)
+for(const event of ['click','keydown']){
  document.addEventListener(event,e=>{
   if(!opening||e.target.closest?.('#speaker'))return
-  primeAudio()
-  welcome()
+  tryWelcome()
  },true)
 }
 function sound(name){
@@ -69,7 +98,7 @@ function sound(name){
  try{
  const ac=audio()
  ac.resume()
- if(name==='shutdown')welcomeSource?.stop()
+ if(name==='shutdown'||name==='start')stopWelcome()
  const clip=clips[selected(name)]||defaults[name]
  if(clip){
   const source=ac.createBufferSource(),vol=ac.createGain()
@@ -164,11 +193,11 @@ const soundsReady=new Promise(resolve=>window.addEventListener('DOMContentLoaded
 const speaker=document.querySelector('#speaker')
 function volume(){speaker.title=muted?'Enable sounds':'Mute sounds';speaker.setAttribute('aria-label',speaker.title);speaker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(muted?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 5Q26 12 19 19')+'"/></svg>'}
 volume()
-speaker.onclick=()=>{muted=!muted;try{localStorage.aaoifiMute=muted?'1':'0'}catch{}volume();if(muted){opening=false;welcomeSource?.stop()}else sound('tap')}
+speaker.onclick=()=>{muted=!muted;try{localStorage.aaoifiMute=muted?'1':'0'}catch{}volume();if(muted)stopWelcome();else startWelcome()}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a')
- if(!b||b.hasAttribute('data-close')||b===speaker||b.closest('#sounds'))return
+ if(!b||b.hasAttribute('data-close')||b===speaker||b===playWelcome||b.closest('#sounds'))return
  if(b.closest('#gate'))return
  const d=b.dataset
  sound('done'in d?'done':'save'in d?'save':'open'in d?'open':'tap')

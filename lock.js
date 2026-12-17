@@ -39,7 +39,6 @@ async function unlock(value){
   ;({lessons,docs,folder}=JSON.parse(new TextDecoder().decode(plain)))
   activeKey=key
   themeReady=loadTheme(key)
-  themeReady.then(startWelcome)
   phrase.value=''
   history.replaceState(null,'',location.pathname)
   gate.remove()
