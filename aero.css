@@ -39,8 +39,21 @@ dialog.expanded{
 dialog.expanded>:not(.player){display:none}
 .expanded .player{display:block;position:relative;width:100%;height:100%;margin:0;background:black}
 .expanded iframe{width:100%;height:100%;min-height:0;aspect-ratio:auto;border-radius:0}
+.playerTools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+dialog .playerTools .standalone{min-height:44px;padding:0 12px}
+.qualityHelp{font-size:14px;color:#295775;margin:4px 0 10px}
+.qualityHelp summary{cursor:pointer;padding:9px 0}
+.qualityHelp p{margin:0 0 8px;line-height:1.55}
+@media(min-width:680px){
+ dialog:has(.player):not(.expanded){width:min(96%,1000px);padding:14px;overscroll-behavior:contain}
+ .player iframe{min-height:min(480px,58svh)}
+}
+@media(max-width:400px){#expand,dialog .playerTools .standalone{padding-inline:7px;font-size:13px}}
+.expanded .playerTools{
+ position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 8px)
+}
+.expanded .standalone{display:none}
 .expanded #expand{
- position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 8px);
  background:#071923dc;border:1px solid #ffffff80;color:white;text-shadow:none;
  box-shadow:0 1px 5px #0006;padding:0 12px;border-radius:8px
 }
