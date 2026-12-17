@@ -22,3 +22,7 @@ body{padding-top:env(safe-area-inset-top)}.window{width:100%;padding:0 4px 4px;b
 #remember{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#fff6d8;color:#344451;padding:12px;font-size:14px;border-bottom:1px solid #ab9847}
 #remember span{flex:1 1 260px}
 #remember button{min-height:44px}
+#sounds .previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:6px;margin:10px 0}
+#sounds [data-cue]{height:auto;padding:8px;display:block;text-align:left}
+#sounds .meta{font-size:12px;overflow-wrap:anywhere;color:#29485c}
+#sounds input::file-selector-button{padding:10px;border-radius:4px;border:1px solid #748e9c;background:var(--blue)}

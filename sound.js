@@ -1,22 +1,113 @@
 let context,muted=false
 try{muted=localStorage.aaoifiMute==='1'}catch{}
+const cues={
+ start:['Welcome','Windows Logon Sound','Windows Startup'],
+ tap:['Navigation','Windows Navigation Start','Windows Menu Command'],
+ open:['Open lecture','Windows Restore','Windows Navigation Start'],
+ close:['Close','Windows Minimize'],
+ save:['Bookmark','Windows Ding','ding'],
+ done:['Complete','Windows Notify','Windows Balloon','notify']
+}
+const wanted=new Set(Object.values(cues).flatMap(([, ...names])=>names.map(n=>n.toLowerCase()+'.wav')))
+const audio=()=>context??=new (window.AudioContext||window.webkitAudioContext)()
+let clips={},files={}
+const selected=name=>cues[name].slice(1).map(n=>n.toLowerCase()+'.wav').find(n=>clips[n])
 function sound(name){
  if(muted)return
  try{
- const ac=context??=new (window.AudioContext||window.webkitAudioContext)()
+ const ac=audio()
  ac.resume()
- const melody={start:[523,784,988,1175],open:[659,988],close:[784,523],save:[880,1319],done:[523,659,784,1047],tap:[740]}[name]
+ const clip=clips[selected(name)]
+ if(clip){
+  const source=ac.createBufferSource(),vol=ac.createGain()
+  source.buffer=clip;vol.gain.value=name==='tap'?.38:.72
+  source.connect(vol).connect(ac.destination);source.start()
+  return
+ }
+ // Short mechanical clicks for navigation, with a soft resonant tail.
+ if(name==='tap'||name==='open'||name==='close'){
+  const length=name==='tap'?.028:.075
+  const buf=ac.createBuffer(1,Math.floor(ac.sampleRate*length),ac.sampleRate)
+  const data=buf.getChannelData(0)
+  for(let i=0;i<data.length;i++){
+   const t=i/ac.sampleRate, f=name==='close'?760:1230
+   data[i]=(.08*Math.sin(6.283*f*t)+.05*Math.sin(6.283*f*1.54*t)+.09*(Math.random()-.5))*Math.exp(-7*t/length)
+  }
+  const src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start()
+  return
+ }
+ const melody={start:[392,587.33,739.99,880],save:[1046.5],done:[659.25,987.77]}[name]
  melody.forEach((hz,i)=>{
- const at=ac.currentTime+.095*i, length=melody.length>2?1.1:name==='tap'?.14:.5
- for(const [partial,level] of [[1,.075],[2.002,.012],[3.01,.004]]){
+ const at=ac.currentTime+[0,.17,.24,.48][i], length=name==='start'?2.1:name==='save'?.36:1
+ for(const [partial,level] of [[1,.057],[1.003,.021],[2.002,.012],[3.01,.004]]){
  const o=ac.createOscillator(),g=ac.createGain()
  o.frequency.value=hz*partial
- g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(level,at+.012);g.gain.exponentialRampToValueAtTime(.00001,at+length)
+ g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(level,at+(name==='start'?.065:.008));g.gain.exponentialRampToValueAtTime(.00001,at+length)
  o.connect(g).connect(ac.destination);o.start(at);o.stop(at+length+.01)
  }
  })
  }catch{}
 }
+async function loadClips(){
+ const stored=await deviceStore('read','sounds').catch(()=>null)
+ if(!stored)return
+ for(const [name,bytes] of Object.entries(stored)){
+  try{
+   if(!wanted.has(name))continue
+   clips[name]=await audio().decodeAudioData(bytes.slice(0))
+   files[name]=bytes
+  }catch{}
+ }
+}
+function soundPanel(){
+ const panel=document.querySelector('#sounds')
+ panel.innerHTML=`<p>Choose WAV files from your Windows 7 Media folder. They stay in this browser. Tap a sound to preview it.</p>
+ <input type="file" multiple accept=".wav,audio/wav" aria-label="Import Windows 7 WAV files">
+ <div role="status"></div><div class="previews"></div>
+ <button class="pill" id="resetSounds">Remove imported sounds</button>`
+ const status=panel.querySelector('[role=status]')
+ function update(){
+  panel.querySelector('.previews').innerHTML=Object.entries(cues).map(([id,[title,primary]])=>`<button class="pill" data-cue="${id}">${title}<span class="meta">${selected(id)||'Built-in · accepts '+primary+'.wav'}</span></button>`).join('')
+  panel.querySelector('#resetSounds').hidden=!Object.keys(files).length
+ }
+ update()
+ soundsReady.then(update)
+ panel.onclick=e=>{
+  const b=e.target.closest('[data-cue]')
+  if(!b)return
+  status.textContent=muted?'Turn on sounds with the speaker button to preview.':''
+  sound(b.dataset.cue)
+ }
+ panel.querySelector('input').onchange=async e=>{
+  const input=e.target
+  input.disabled=true
+  try{
+   await soundsReady
+   let count=0
+   const next={...files},decoded={...clips}
+   for(const file of input.files){
+    const name=file.name.toLowerCase()
+    if(!wanted.has(name)||file.size>4000000)continue
+    try{
+     const bytes=await file.arrayBuffer()
+     const buffer=await audio().decodeAudioData(bytes.slice(0))
+     if(buffer.duration>15)continue
+     decoded[name]=buffer;next[name]=bytes;count++
+    }catch{}
+   }
+   if(!count){status.textContent='No matching WAV files found. Check the names below.';return}
+   await deviceStore('save','sounds',next)
+   files=next;clips=decoded;update()
+   status.textContent='Saved '+count+' sound'+(count===1?'':'s')+' on this device.'
+  }catch{status.textContent='Could not save the files. Check browser storage.'}
+  finally{input.disabled=false;input.value=''}
+ }
+ panel.querySelector('#resetSounds').onclick=async()=>{
+  try{await deviceStore('clear','sounds');files={};clips={};update();status.textContent='Built-in sounds restored.'}
+  catch{status.textContent='Could not remove saved sounds.'}
+ }
+}
+const soundsReady=new Promise(resolve=>window.addEventListener('DOMContentLoaded',()=>resolve(loadClips())))
 const speaker=document.querySelector('#speaker')
 function volume(){speaker.title=muted?'Enable sounds':'Mute sounds';speaker.setAttribute('aria-label',speaker.title);speaker.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(muted?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 5Q26 12 19 19')+'"/></svg>'}
 volume()
@@ -24,8 +115,9 @@ speaker.onclick=()=>{muted=!muted;try{localStorage.aaoifiMute=muted?'1':'0'}catc
 let first=true
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a')
- if(!b||b===speaker||b.closest('#gate'))return
+ if(!b||b===speaker||b.closest('#sounds'))return
+ if(b.closest('#gate')){first=false;return}
  const d=b.dataset
- sound('done'in d?'done':'save'in d?'save':'close'in d?'close':first?'start':'open'in d?'open':'tap')
+ sound('done'in d?'done':'save'in d?'save':'close'in d?'close':'open'in d?'open':first?'start':'tap')
  first=false
 })

@@ -3,7 +3,7 @@ const promptBar=document.querySelector('#remember'), message=document.querySelec
 let lessons,docs,folder,activeKey
 
 // Persist only a non-exportable decryption key, never the private URL.
-function keyStore(action,key){
+function deviceStore(action,id,value){
  return new Promise((resolve,reject)=>{
   const request=indexedDB.open('AAOIFI-Unpacked',1)
   request.onupgradeneeded=()=>request.result.createObjectStore('access')
@@ -12,7 +12,7 @@ function keyStore(action,key){
    const db=request.result
    const tx=db.transaction('access',action==='read'?'readonly':'readwrite')
    const store=tx.objectStore('access')
-   const op=action==='read'?store.get('course'):action==='save'?store.put(key,'course'):store.delete('course')
+   const op=action==='read'?store.get(id):action==='save'?store.put(value,id):store.delete(id)
    tx.oncomplete=()=>resolve(op.result)
    tx.onabort=()=>reject(tx.error)
    db.close()
@@ -30,7 +30,7 @@ async function unlock(value){
    if(!/^[\w-]{43}$/.test(raw)) throw Error()
    key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(raw.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
   }else{
-   key=await keyStore('read').catch(()=>null)
+   key=await deviceStore('read','course').catch(()=>null)
    if(!key)return
   }
   message.textContent='Opening your library…'
@@ -52,7 +52,7 @@ async function unlock(value){
 async function rememberDevice(button){
  button.disabled=true
  try{
-  await keyStore('save',activeKey)
+  await deviceStore('save','course',activeKey)
   promptBar.textContent='Saved. This browser will open your library automatically.'
   promptBar.hidden=false
   setTimeout(()=>promptBar.hidden=true,3500)
@@ -65,7 +65,7 @@ async function rememberDevice(button){
 async function lockLibrary(button){
  button.disabled=true
  try{
-  await keyStore('clear')
+  await deviceStore('clear','course')
  }catch{
   alert('Could not verify that saved access was removed. Clear site data for this site to forget this device.')
  }
